@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poker HUD Analyzer</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #030712; color: #f9fafb; font-family: ui-sans-serif, system-ui, sans-serif; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #111827; }
+        ::-webkit-scrollbar-thumb { background: #374151; border-radius: 4px; }
+    </style>
+</head>
+<body class="min-h-screen p-4">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function App() {
+            const [images, setImages] = useState([]);
+            const [analyzing, setAnalyzing] = useState(false);
+            const [results, setResults] = useState(null);
+            const [isDragging, setIsDragging] = useState(false);
+
+            useEffect(() => {
+                const handlePaste = (e) => {
+                    const items = e.clipboardData.items;
+                    const files = [];
+                    for (let i = 0; i < items.length; i++) {
+                        if (items[i].type.indexOf('image') !== -1) files.push(items[i].getAsFile());
+                    }
+                    if (files.length > 0) handleFiles(files);
+                };
+                window.addEventListener('paste', handlePaste);
+                return () => window.removeEventListener('paste', handlePaste);
+            }, [images]);
+
+            const handleFiles = (files) => {
+                const newImages = files.map(file => URL.createObjectURL(file));
+                setImages(prev => [...prev, ...newImages].slice(0, 7));
+                setResults(null);
+            };
+
+            const analyzeImages = () => {
+                if (images.length === 0) return;
+                setAnalyzing(true);
+                
+                setTimeout(() => {
+                    const mockProfiles = [
+                        { type: 'TAG (Sıkı-Agresif)', color: 'text-blue-400', stat: 'VPIP: 22% | PFR: 18%', tactic: 'Sık sık 3-bet yaparak darlayın. Flopta inatçıysa blöf yapmayın.' },
+                        { type: 'Kaya (Nit)', color: 'text-gray-400', stat: 'VPIP: 12% | PFR: 9%', tactic: 'Kör bahislerini sürekli çalın. Yükseltirse anında fold edin.' },
+                        { type: 'Balık (Calling Station)', color: 'text-green-400', stat: 'VPIP: 45% | PFR: 5%', tactic: 'ASLA blöf yapmayın. Eliniz iyiyse bahis miktarını abartın.' },
+                        { type: 'LAG (Baskıcı)', color: 'text-red-400', stat: 'VPIP: 32% | PFR: 28%', tactic: 'Orta-güçlü ellerle (AJ, 88) 3-bet yapıp onu cezalandırın.' }
+                    ];
+                    
+                    setResults(images.map((img, i) => ({
+                        id: i, image: img,
+                        profile: mockProfiles[Math.floor(Math.random() * mockProfiles.length)]
+                    })));
+                    setAnalyzing(false);
+                }, 1000);
+            };
+
+            return (
+                <div className="max-w-xl mx-auto space-y-4">
+                    <h1 className="text-lg font-bold text-indigo-400 border-b border-gray-800 pb-2">♠ Poker HUD Analyzer</h1>
+                    
+                    <div 
+                        className={`border-2 border-dashed rounded-xl p-6 text-center transition-colors ${isDragging ? 'border-indigo-500 bg-indigo-500/10' : 'border-gray-700 bg-gray-900/50'}`}
+                        onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                        onDragLeave={() => setIsDragging(false)}
+                        onDrop={(e) => { e.preventDefault(); setIsDragging(false); handleFiles(Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'))); }}
+                    >
+                        <p className="text-sm text-gray-400">Görselleri sürükleyin veya <b className="text-white">Ctrl+V</b> ile yapıştırın</p>
+                    </div>
+
+                    {images.length > 0 && (
+                        <div className="space-y-3">
+                            <div className="flex flex-wrap gap-2">
+                                {images.map((img, idx) => (
+                                    <div key={idx} className="relative w-16 h-16 rounded border border-gray-700 overflow-hidden group">
+                                        <img src={img} className="w-full h-full object-cover opacity-80" />
+                                        <button onClick={() => setImages(images.filter((_, i) => i !== idx))} className="absolute top-0 right-0 bg-red-600 text-white p-1 text-xs opacity-0 group-hover:opacity-100">X</button>
+                                    </div>
+                                ))}
+                            </div>
+                            <button onClick={analyzeImages} disabled={analyzing} className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 rounded text-sm font-medium">
+                                {analyzing ? 'Analiz Ediliyor...' : 'Analizi Başlat'}
+                            </button>
+                        </div>
+                    )}
+
+                    {results && (
+                        <div className="space-y-3 mt-4">
+                            {results.map((res) => (
+                                <div key={res.id} className="bg-gray-900 border border-gray-800 rounded p-3 flex gap-3">
+                                    <img src={res.image} className="w-12 h-12 rounded object-cover border border-gray-700" />
+                                    <div>
+                                        <h3 className={`font-bold text-sm ${res.profile.color}`}>{res.profile.type} <span className="text-xs text-gray-500 ml-1">({res.profile.stat})</span></h3>
+                                        <p className="text-xs mt-1 text-gray-300">🎯 {res.profile.tactic}</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
