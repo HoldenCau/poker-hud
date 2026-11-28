@@ -4,6 +4,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Poker HUD Analyzer Pro</title>
+    
+    <!-- HATA YAKALAYICI: Beyaz ekran yerine sorunu ekrana yansıtır -->
+    <script>
+        const originalError = console.error;
+        console.error = function(...args) {
+            if (args.length > 0 && typeof args[0] === 'string' && (args[0].includes('SyntaxError') || args[0].includes('Uncaught'))) {
+                document.body.innerHTML = '<div style="background:#fee2e2; color:#991b1b; padding:20px; font-family:monospace; margin:20px; border-radius:8px; border:1px solid #b91c1c;"><h3>🚨 YAZILIM HATASI YAKALANDI</h3><p>Lütfen şu metni kopyalayıp Gemini\'ye gönderin:</p><p style="font-weight:bold;">' + args.join(' ') + '</p></div>';
+            }
+            originalError.apply(console, args);
+        };
+        window.addEventListener('error', function(e) {
+            document.body.innerHTML = '<div style="background:#fee2e2; color:#991b1b; padding:20px; font-family:monospace; margin:20px; border-radius:8px; border:1px solid #b91c1c;"><h3>🚨 YAZILIM HATASI YAKALANDI</h3><p>Lütfen şu metni kopyalayıp Gemini\'ye gönderin:</p><p style="font-weight:bold;">' + e.message + '</p></div>';
+        });
+    </script>
+
     <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
@@ -14,14 +29,7 @@
         ::-webkit-scrollbar-track { background: #111827; }
         ::-webkit-scrollbar-thumb { background: #374151; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #4b5563; }
-        
-        .stat-box {
-            background: rgba(17, 24, 39, 0.6);
-            border: 1px solid rgba(55, 65, 81, 0.5);
-            border-radius: 0.375rem;
-            padding: 0.5rem;
-            text-align: center;
-        }
+        .stat-box { background: rgba(17, 24, 39, 0.6); border: 1px solid rgba(55, 65, 81, 0.5); border-radius: 0.375rem; padding: 0.5rem; text-align: center; }
     </style>
 </head>
 <body class="min-h-screen p-4 flex flex-col">
@@ -137,7 +145,10 @@
                             </div>
                             <button onClick={analyzeImages} disabled={analyzing} className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-800 rounded-lg text-sm font-bold shadow-lg transition-all flex justify-center items-center gap-2">
                                 {analyzing ? (
-                                    <><svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Yapay Zeka Analiz Ediyor...</>
+                                    <span className="flex items-center gap-2">
+                                        <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> 
+                                        Yapay Zeka Analiz Ediyor...
+                                    </span>
                                 ) : 'Tüm Profilleri Analiz Et'}
                             </button>
                         </div>
@@ -171,50 +182,4 @@
                                             <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">🎭 Oyun Tarzı</span>
                                             <p className="text-sm text-gray-300 mt-1">{res.profile.style}</p>
                                         </div>
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                            <div className="bg-red-900/10 p-3 rounded border border-red-900/30">
-                                                <span className="text-xs font-bold text-red-400 uppercase tracking-wider">⚠️ Zayıf Noktası</span>
-                                                <p className="text-sm text-gray-300 mt-1">{res.profile.weakness}</p>
-                                            </div>
-                                            <div className="bg-green-900/10 p-3 rounded border border-green-900/30">
-                                                <span className="text-xs font-bold text-green-400 uppercase tracking-wider">🎯 Sömürü Taktiği (Exploit)</span>
-                                                <p className="text-sm text-gray-300 mt-1">{res.profile.tactic}</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-                
-                <div className="fixed bottom-0 left-0 w-full bg-gray-900 border-t border-gray-800 z-50 transition-all duration-300">
-                    <button 
-                        onClick={() => setShowGlossary(!showGlossary)} 
-                        className="w-full py-2 px-4 text-xs font-medium text-gray-500 hover:text-gray-300 flex items-center justify-between"
-                    >
-                        <span>HUD Terimleri Kısaltma Sözlüğü</span>
-                        <svg className={`w-4 h-4 transform transition-transform ${showGlossary ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 15l7-7 7 7"></path></svg>
-                    </button>
-                    
-                    <div className={`px-4 overflow-hidden transition-all duration-300 ${showGlossary ? 'max-h-64 py-3' : 'max-h-0'}`}>
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs text-gray-400">
-                            <div><strong className="text-gray-300">VPIP:</strong> Gönüllü pota girme oranı. <br/>(&gt;%30 Gevşek, &lt;%15 Sıkı)</div>
-                            <div><strong className="text-gray-300">PFR:</strong> Flop öncesi yükseltme oranı. <br/>(Saldırganlık ölçer)</div>
-                            <div><strong className="text-gray-300">3-BET:</strong> Bir yükseltmeye karşı tekrar yükseltme. <br/>(&gt;%10 bol blöf yapar)</div>
-                            <div><strong className="text-gray-300">Fold to 3B:</strong> 3-bet yediğinde pas geçme. <br/>(&gt;%60 kırılgan, 3-bet blöfü yapın)</div>
-                            <div><strong className="text-gray-300">C-BET:</strong> Flop açıldığında devam bahsi yapma. <br/>(&gt;%70 otomatiğe bağlamış)</div>
-                            <div><strong className="text-gray-300">Fold to CB:</strong> Devam bahsine karşı pas geçme. <br/>(&lt;%40 yapışkan, blöf yapmayın)</div>
-                            <div><strong className="text-gray-300">WTSD:</strong> Gösterime (River sonuna) gitme oranı.</div>
-                            <div><strong className="text-gray-300">TAG:</strong> Sıkı-Agresif / <strong className="text-gray-300">LAG:</strong> Gevşek-Agresif</div>
-                        </div>
-                    </div>
-                </div>
-            );
-        }
-
-        const root = ReactDOM.createRoot(document.getElementById('root'));
-        root.render(<App />);
-    </script>
-</body>
-</html>
+                                        <div className="grid grid-cols-1 md:grid-cols-
